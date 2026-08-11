@@ -372,6 +372,27 @@ function renderClipMatrix(clips) {
   });
 }
 
+const btnGenImage = $('#btnGenerateMasterImage');
+if (btnGenImage) {
+  btnGenImage.onclick = async () => {
+    if (!currentActiveProjectId) return addVisualLog('Selecciona o crea un proyecto primero para asociar la imagen maestra.', 'warn');
+    const promptText = $('#imagePrompt').value.trim();
+    if (!promptText) return addVisualLog('Escribe una descripción/prompt para la imagen maestra.', 'warn');
+    try {
+      addVisualLog('🎨 Encolando generación de imagen maestra en Flow (Fase 0)...', 'info');
+      const res = await agentFetch(`/api/projects/${encodeURIComponent(currentActiveProjectId)}/generate-images`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      addVisualLog('✔ Generación de imagen maestra encolada con éxito! Abriendo Google Flow...', 'success');
+      chrome.tabs.create({ url: 'https://labs.google/flow' });
+    } catch (e) {
+      addVisualLog('Error al encolar generación de imagen: ' + e.message, 'error');
+    }
+  };
+}
+
 // QUEUE CONTROL BUTTONS
 $('#start').onclick = async () => {
   if (!currentActiveProjectId) return addVisualLog('Selecciona o crea un proyecto primero.', 'warn');

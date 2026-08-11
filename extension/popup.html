@@ -11,7 +11,7 @@
     <div class="logo-badge">FC</div>
     <div>
       <h1>Future City Engine</h1>
-      <div id="status" class="status-badge offline">Agent: offline</div>
+      <div id="status" class="status-badge offline">Agent: offline (v2.0.0)</div>
     </div>
   </div>
 </header>
@@ -38,6 +38,17 @@
     <label>Nombre del proyecto</label>
     <input id="projectName" value="Future City Project">
   </div>
+
+  <!-- FASE 0: GENERACIÓN DE IMAGEN MAESTRA (IMAGEN MUNDO FUTURO) -->
+  <div class="card phase0-card" style="background: rgba(0, 242, 254, 0.05); border: 1px solid rgba(0, 242, 254, 0.2); padding: 12px; margin-bottom: 14px; border-radius: 8px;">
+    <div style="font-weight: 700; font-size: 12px; color: #00f2fe; margin-bottom: 6px;">🖼️ FASE 0: Generar Imagen Maestra del Futuro</div>
+    <div class="field-group" style="margin-bottom: 8px;">
+      <label>Prompt Descriptivo de la Ciudad Futura (Fase 0)</label>
+      <input id="imagePrompt" placeholder="Ciudad futurista madura con tecnología integrada, jardines colgantes, vegetación vertical, luz cinemática...">
+    </div>
+    <button id="btnGenerateMasterImage" class="btn secondary" style="width: 100%;">🎨 Encolar Generación de Imagen Maestra en Flow</button>
+  </div>
+
   <div class="field-group">
     <label>Vídeo fuente original (4K / 1080p)</label>
     <input id="video" type="file" accept="video/*">
