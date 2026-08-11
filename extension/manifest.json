@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "Future City Engine — Flow Orchestrator",
+  "version": "0.2.0",
+  "description": "Long-video future-city transformation orchestrator for Google Flow / Omni Flash.",
+  "permissions": [
+    "storage",
+    "downloads",
+    "tabs",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://labs.google/*",
+    "https://flow.google/*",
+    "https://*.labs.google/*",
+    "https://aitestkitchen.withgoogle.com/*",
+    "https://*.withgoogle.com/*",
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Future City Engine",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://labs.google/*",
+        "https://flow.google/*",
+        "https://aitestkitchen.withgoogle.com/*",
+        "https://*.withgoogle.com/*"
+      ],
+      "js": [
+        "flow-adapter.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "*"
+      ],
+      "matches": [
+        "https://labs.google/*",
+        "https://flow.google/*"
+      ]
+    }
+  ]
+}

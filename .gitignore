@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Local Test Data & Profiles
+.test-user-data/
+scratch/
+browser_user_data/
+projects/
+
+# Logs & Temporary Files
+*.log
+*.tmp
+scratch_*.mp4
+
+# OS generated files
+.DS_Store
+Thumbs.db

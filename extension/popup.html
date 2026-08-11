@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Future City Engine — Flow Orchestrator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="header-brand">
+    <div class="logo-badge">FC</div>
+    <div>
+      <h1>Future City Engine</h1>
+      <div id="status" class="status-badge offline">Agent: offline</div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="project" class="active">📁 Proyecto</button>
+  <button data-tab="queue">⚡ Pipeline & Visual Logs</button>
+  <button data-tab="clips">🎞️ Matriz de Clips</button>
+  <button data-tab="style">🌍 Mundo</button>
+  <button data-tab="diagnostics">🔍 Diagnóstico</button>
+</nav>
+
+<main>
+<!-- SECTION 1: PROJECT SETUP & VERSION SELECTOR -->
+<section id="project" class="tab active">
+  <div class="field-group project-selector-box">
+    <label>📂 Seleccionar Proyecto / Versión Guardada</label>
+    <select id="projectSelector">
+      <option value="">-- Crear Nuevo Proyecto --</option>
+    </select>
+  </div>
+
+  <div class="field-group">
+    <label>Nombre del proyecto</label>
+    <input id="projectName" value="Future City Project">
+  </div>
+  <div class="field-group">
+    <label>Vídeo fuente original (4K / 1080p)</label>
+    <input id="video" type="file" accept="video/*">
+  </div>
+  <div class="field-group">
+    <label>Imagen Máster del Futuro (Opcional)</label>
+    <input id="masterImage" type="file" accept="image/*">
+  </div>
+  <div class="grid">
+    <div class="field-group">
+      <label>Calidad Objetivo</label>
+      <select id="quality"><option>4K</option><option>1080p</option></select>
+    </div>
+    <div class="field-group">
+      <label>Longitud de Clips</label>
+      <select id="segmentLength"><option value="10">10 s</option><option value="8">8 s</option><option value="6">6 s</option><option value="4">4 s</option></select>
+    </div>
+  </div>
+  <button id="create" class="btn primary">🚀 Crear / Segmentar Proyecto</button>
+  <div id="projectInfo" class="card hidden"></div>
+</section>
+
+<!-- SECTION 2: VISUAL PIPELINE & LIVE LOGS -->
+<section id="queue" class="tab">
+  <div id="queueSummary" class="card">No hay proyecto cargado.</div>
+  
+  <div class="progress-box hidden" id="progressBox">
+    <div class="progress-header">
+      <span id="progressTitle">Procesando cola...</span>
+      <span id="progressPercent">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- VISUAL STEPPER PIPELINE -->
+  <div class="stepper-card" id="stepperContainer">
+    <div class="stepper-title">
+      <span>Pipeline de Ejecución Visual</span>
+      <span id="currentClipBadge" class="clip-badge">Clip #00000</span>
+    </div>
+    
+    <div class="stepper-grid">
+      <div class="step-item" id="step-1">
+        <div class="step-icon">📁</div>
+        <div class="step-info">
+          <div class="step-name">1. Segmentación</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+
+      <div class="step-item" id="step-2">
+        <div class="step-icon">📤</div>
+        <div class="step-info">
+          <div class="step-name">2. Carga en Flow</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+
+      <div class="step-item" id="step-3">
+        <div class="step-icon">📝</div>
+        <div class="step-info">
+          <div class="step-name">3. Inyección Prompt</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+
+      <div class="step-item" id="step-4">
+        <div class="step-icon">⚡</div>
+        <div class="step-info">
+          <div class="step-name">4. Disparo Render</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+
+      <div class="step-item" id="step-5">
+        <div class="step-icon">⏳</div>
+        <div class="step-info">
+          <div class="step-name">5. Renderizado Flow</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+
+      <div class="step-item" id="step-6">
+        <div class="step-icon">🖼️</div>
+        <div class="step-info">
+          <div class="step-name">6. Continuidad & Frame</div>
+          <div class="step-status">Esperando</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGNOSTIC ERROR CARD (Shown when engine stops) -->
+  <div id="errorCard" class="error-card hidden">
+    <div class="error-card-header">
+      <div class="error-title">🚨 PARADA DETECTADA EN EL PIPELINE</div>
+      <span id="errorTimestamp" class="error-time">21:35:10</span>
+    </div>
+    <div class="error-body">
+      <div class="error-location">
+        <strong>Punto Exacto de Parada:</strong> <span id="errorStepName">Paso 4: Disparo Render (startGeneration)</span>
+      </div>
+      <div class="error-cause">
+        <strong>Causa del Parón:</strong> <span id="errorCauseText">FLOW_GENERATE_BUTTON_NOT_FOUND - No se encontró el botón de generar en Google Flow.</span>
+      </div>
+      <div class="error-details" id="errorDetails">
+        Causa común: La pestaña de Google Flow no está abierta, el usuario no ha iniciado sesión o la interfaz en labs.google/flow cargó un modal previo.
+      </div>
+    </div>
+    <div class="error-actions">
+      <button id="btnErrorFixFlow" class="btn primary">🌐 Abrir / Enfocar Google Flow</button>
+      <button id="btnErrorRetryClip" class="btn">🔄 Reintentar Clip Actual</button>
+      <button id="btnErrorSkipClip" class="btn secondary">⏩ Omitir Clip</button>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="btn-group">
+    <button id="start" class="btn primary">▶ Iniciar Cola</button>
+    <button id="pause" class="btn">⏸ Pausar</button>
+    <button id="resume" class="btn">▶ Reanudar</button>
+    <button id="stopAll" class="btn danger">⏹️ DETENER TODO</button>
+    <button id="openFlow" class="btn secondary">🌐 Abrir Flow</button>
+  </div>
+
+  <!-- VISUAL LOG INSPECTOR -->
+  <div class="log-container">
+    <div class="log-header-bar">
+      <span>Eventos y Logs Visuales</span>
+      <button id="btnClearLogs" class="btn-mini">Limpiar</button>
+    </div>
+    <div id="visualLogStream" class="visual-log-stream">
+      <div class="log-entry info">
+        <span class="log-time">[21:30:00]</span>
+        <span class="log-badge info">INFO</span>
+        <span class="log-text">Sistema preparado. Selecciona un vídeo para iniciar.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: VISUAL CLIP MATRIX GRID -->
+<section id="clips" class="tab">
+  <h2>Matriz Estado de Clips del Proyecto</h2>
+  <p class="muted">Haz clic en cualquier clip para inspeccionar sus metadatos, prompt o estado exacto de parada.</p>
+
+  <div id="clipMatrixGrid" class="clip-matrix-grid">
+    <div class="matrix-empty">No hay clips procesados aún. Importa un proyecto.</div>
+  </div>
+</section>
+
+<!-- SECTION 4: WORLD CONFIGURATION -->
+<section id="style" class="tab">
+  <h2>Reglas del Mundo Futuro</h2>
+  <div class="field-group">
+    <label>Era Objetivo</label>
+    <input id="era" value="20 years in the future">
+  </div>
+  <div class="field-group">
+    <label>Descripción y Filosofía Urbana</label>
+    <textarea id="world" rows="6">Mature smart-city conversion. Distributed renewable energy, green roofs, urban farming, discreet BIPV, pedestrian-first mobility, autonomous electric shuttle pods, subtle smart-grid infrastructure, mature vertical gardens, practical smart apparel. Historic architecture is preserved and retrofitted rather than replaced. Gritty, inhabited, functional and physically plausible. No cyberpunk aesthetic.</textarea>
+  </div>
+  <div class="checkbox-group">
+    <label><input id="preserveCamera" type="checkbox" checked> Preservar trayectoria de cámara original</label>
+    <label><input id="preserveGeometry" type="checkbox" checked> Preservar geometría urbana original</label>
+    <label><input id="continuity" type="checkbox" checked> Inyectar último fotograma como referencia de continuidad</label>
+    <label><input id="sceneDetect" type="checkbox" checked> Detección de cortes de escena</label>
+  </div>
+  <button id="saveStyle" class="btn">💾 Guardar Configuración</button>
+</section>
+
+<!-- SECTION 5: DIAGNOSTICS -->
+<section id="diagnostics" class="tab">
+  <p class="muted">Abre la pestaña de Google Flow (labs.google/flow) y haz clic en inspeccionar para verificar la compatibilidad del DOM y Shadow DOM.</p>
+  <button id="diag" class="btn">🔍 Inspeccionar Página Activa de Flow</button>
+  <pre id="diagOutput"></pre>
+</section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

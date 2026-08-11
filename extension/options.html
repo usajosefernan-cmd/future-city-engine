@@ -1,0 +1,8 @@
+<!doctype html><html><body style="font:14px system-ui;padding:20px;max-width:700px">
+<h1>Future City Engine — Options</h1>
+<label>Local agent URL<br><input id="url" style="width:100%" value="http://127.0.0.1:8765"></label>
+<br><button id="save">Save</button><p id="out"></p>
+<script>
+(async()=>{const s=await chrome.storage.local.get({agentUrl:'http://127.0.0.1:8765'});url.value=s.agentUrl})();
+save.onclick=async()=>{await chrome.storage.local.set({agentUrl:url.value.replace(/\\/$/,'')});out.textContent='Saved.'};
+</script></body></html>
