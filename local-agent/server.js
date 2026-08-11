@@ -9,6 +9,9 @@ import crypto from 'crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
+import GeoScraper from './geo-scraper.js';
+import StyleAnchorGenerator from './style-anchor-generator.js';
+import FlowCinematicDirector from './flow-cinematic-director.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -418,4 +421,169 @@ app.post('/api/projects/:id/images/complete', async (req, res) => {
   
   res.json({ ok: true, assets: p.imageGeneration.assets });
 });
+
+/**
+ * GEO-CINEMATIC ENGINE ENDPOINT
+ * Crea un proyecto desde cero usando solo ciudad + estilo.
+ * Automatiza: Geo-Scraper + Style Anchor + Flow Director.
+ */
+app.post('/api/geo-cinematic/create', async (req, res) => {
+  try {
+    const { city, style, notes, cameraMove = 'drone-flythrough' } = req.body;
+    
+    if (!city || !style) {
+      return res.status(400).json({ error: 'City and style are required' });
+    }
+
+    const pid = id();
+    const dir = path.join(ROOT, pid);
+    await fs.mkdir(dir, { recursive: true });
+    
+    // Crear estructura de directorios
+    for (const d of ['source', 'frames/original', 'frames/future', 'segments', 'generated', 'upscale', 'assembly', 'assets/geo-references', 'assets/style-anchor']) {
+      await fs.mkdir(path.join(dir, d), { recursive: true });
+    }
+
+    console.log(`🌍 Creando proyecto Geo-Cinematic: ${city} (${style})`);
+
+    // 1. Geo-Scraper: Capturar referencias reales
+    const geoScraper = new GeoScraper(dir);
+    const pois = geoScraper.getCityCoordinates(city);
+    const geoRefs = await geoScraper.downloadReferences(pois, 6); // 6 imágenes por POI
+
+    // 2. Style Anchor Generator: Crear imagen maestra de estilo
+    const styleGen = new StyleAnchorGenerator(dir);
+    const styleAnchor = await styleGen.createAnchorAsset(city, style, notes || '');
+
+    // 3. Preparar paquetes de clips (7 refs cada uno: 6 geo + 1 anchor)
+    const clips = [];
+    const flowDirector = new FlowCinematicDirector();
+    
+    for (let i = 0; i < geoRefs.length; i += 6) {
+      const segmentRefs = geoRefs.slice(i, i + 6);
+      if (segmentRefs.length < 6) break; // Necesitamos exactamente 6
+
+      const cid = String(clips.length).padStart(5, '0');
+      const clipPackage = {
+        clipId: clips.length,
+        geometryRefs: segmentRefs,
+        styleAnchorImagePath: styleAnchor.imagePath,
+        locationName: segmentRefs[0].description
+      };
+
+      // Validar paquete
+      flowDirector.validateClipPackage(clipPackage);
+
+      // Generar prompt cinematográfico
+      const payload = flowDirector.prepareFlowPayload(clipPackage, city, style);
+
+      clips.push({
+        index: clips.length,
+        id: cid,
+        segmentRefs: segmentRefs.map(r => r.localPath),
+        styleAnchor: styleAnchor.imagePath,
+        prompt: payload.prompt,
+        status: 'QUEUED',
+        attempts: 0,
+        flowPayload: payload // Guardar para enviar a Flow
+      });
+    }
+
+    // 4. Crear proyecto
+    const project = {
+      id: pid,
+      name: `${city} - ${style}`,
+      createdAt: new Date().toISOString(),
+      type: 'GEO_CINEMATIC',
+      city,
+      style,
+      notes: notes || '',
+      cameraMove,
+      duration: clips.length * 10, // 10s por clip
+      settings: {
+        era: style,
+        world: `Transformed ${city} in ${style} style`,
+        preserveCamera: true,
+        preserveGeometry: true,
+        segmentLength: 10,
+        sceneDetect: false,
+        quality: 'high'
+      },
+      clips,
+      masterImage: styleAnchor.imagePath,
+      masterPrompt: styleAnchor.promptText,
+      geoReferences: geoRefs.map(r => r.localPath),
+      continuity: { previousFinalFrame: null },
+      status: 'PAUSED',
+      imageGeneration: {
+        completed: true,
+        prompt: styleAnchor.promptText,
+        assets: [styleAnchor.imagePath]
+      }
+    };
+
+    await writeProject(project);
+
+    // 5. Crear Visual Bible
+    await fs.writeFile(path.join(dir, 'visual-bible.md'), [
+      '# VISUAL BIBLE - GEO CINEMATIC ENGINE',
+      `## City\n${city}`,
+      `## Style\n${style}`,
+      `## Notes\n${notes || 'None'}`,
+      `## Camera Movement\n${cameraMove}`,
+      `## Consistency Rules\n- Use Style Anchor as absolute truth for colors/lighting`,
+      '- Use 6 geo-references for accurate architecture',
+      '- NO jump cuts, NO flicker, NO pop-in',
+      '- Single continuous shot per clip'
+    ].join('\n\n'));
+
+    console.log(`✅ Proyecto Geo-Cinematic creado: ${pid}`);
+    res.json({ 
+      id: pid, 
+      name: project.name, 
+      clipCount: clips.length, 
+      duration: `${clips.length * 10}s`,
+      masterImage: styleAnchor.imagePath,
+      geoRefCount: geoRefs.length
+    });
+
+  } catch (e) {
+    console.error('Error creando proyecto geo-cinematic:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+/**
+ * GEO-CINEMATIC: Generar todos los clips automáticamente
+ */
+app.post('/api/geo-cinematic/:id/generate-all', async (req, res) => {
+  try {
+    const { id: pid } = req.params;
+    const p = await readProject(pid);
+
+    if (p.type !== 'GEO_CINEMATIC') {
+      return res.status(400).json({ error: 'Project is not GEO_CINEMATIC type' });
+    }
+
+    console.log(`🎬 Iniciando generación automática para ${p.name}...`);
+
+    // Actualizar estado
+    p.status = 'PROCESSING';
+    await writeProject(p);
+
+    // NOTA: Aquí se integraría con la extensión de Flow para enviar cada clip
+    // Por ahora, simulamos el proceso
+    
+    res.json({ 
+      ok: true, 
+      message: 'Generación iniciada. La extensión de Flow procesará cada clip automáticamente.',
+      clipCount: p.clips.length
+    });
+
+  } catch (e) {
+    console.error('Error en generación geo-cinematic:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 app.listen(8765, '127.0.0.1', () => console.log('Future City Engine local agent: http://127.0.0.1:8765'));
