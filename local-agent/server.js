@@ -56,7 +56,7 @@ app.get('/health', (req, res) => res.json({ ok: true, service: 'future-city-engi
 app.post('/api/projects/import', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'masterImage', maxCount: 1 }]), async (req, res) => {
   const pid = id(), dir = path.join(ROOT, pid);
   await fs.mkdir(dir, { recursive: true });
-  for (const d of ['source', 'frames/original', 'frames/future', 'segments', 'generated', 'upscale', 'assembly']) {
+  for (const d of ['source', 'frames/original', 'frames/future', 'segments', 'generated', 'upscale', 'assembly', 'assets']) {
     await fs.mkdir(path.join(dir, d), { recursive: true });
   }
   const video = req.files?.video?.[0];
@@ -97,7 +97,12 @@ app.post('/api/projects/import', upload.fields([{ name: 'video', maxCount: 1 }, 
     clips,
     masterPrompt: MASTER,
     continuity: { previousFinalFrame: null },
-    status: 'PAUSED'
+    status: 'PAUSED',
+    imageGeneration: {
+      completed: !!masterImage,
+      prompt: settings.imagePrompt || '',
+      assets: []
+    }
   };
   await writeProject(project);
   await fs.writeFile(path.join(dir, 'visual-bible.md'), [
@@ -218,15 +223,23 @@ app.get('/api/projects/:id/clip/:clipId/prompt', async (req, res) => {
   const c = p.clips.find(x => x.id === req.params.clipId);
   if (!c) return res.status(404).json({ error: 'clip not found' });
 
+  // Load templates
+  const clipTemplate = await fs.readFile(path.join(__dirname, '..', 'prompts', 'clip-template.md'), 'utf8').catch(() => '');
+  const masterWorld = await fs.readFile(path.join(__dirname, '..', 'prompts', 'master-world.md'), 'utf8').catch(() => '');
+
   const eraText = p.settings?.era || '20 years in the future';
   const worldText = p.settings?.world ? ` World environment rules: ${p.settings.world}.` : '';
+  const sceneNotes = p.settings?.sceneNotes || '';
 
-  const prompt = [
-    `Cinematic 4K shot transformed ${eraText}. ${worldText}`.trim(),
-    `Highly detailed, photorealistic futuristic architecture, coherent lighting, and smooth camera motion.`,
-    `Continue seamlessly from the previous shot. Preserve camera trajectory, lighting, landmarks, and spatial geometry.`,
-    `Maintain absolute temporal continuity without editorial cuts.`
-  ].join(' ');
+  // Build prompt from template
+  let prompt = clipTemplate;
+  prompt = prompt.replace(/{{clip_id}}/g, c.id);
+  prompt = prompt.replace(/{{scene_id}}/g, `Segment ${c.index + 1}`);
+  prompt = prompt.replace(/{{time_start}}/g, secFmt(c.start));
+  prompt = prompt.replace(/{{time_end}}/g, secFmt(c.end));
+  prompt = prompt.replace(/{{duration}}/g, String(Math.round(c.duration)));
+  prompt = prompt.replace(/{{master_world}}/g, masterWorld || worldText);
+  prompt = prompt.replace(/{{scene_notes}}/g, sceneNotes || 'No specific scene notes.');
 
   let uploadImagePath = p.continuity.previousFinalFrame;
   if (!uploadImagePath || uploadImagePath.startsWith('http://') || uploadImagePath.startsWith('https://')) {
@@ -342,3 +355,67 @@ app.post('/api/music-brief', async (req, res) => {
 
 app.listen(8765, '127.0.0.1', () => console.log('Future City Engine local agent: http://127.0.0.1:8765'));
 
+
+// ============================================================================
+// IMAGE GENERATION API (FASE 0 - Crear activos visuales en Flow)
+// ============================================================================
+
+app.post('/api/projects/:id/generate-images', async (req, res) => {
+  const p = await readProject(req.params.id);
+  const imagePrompt = req.body.prompt || p.settings?.imagePrompt || '';
+  
+  if (!imagePrompt) {
+    return res.status(400).json({ error: 'image prompt required' });
+  }
+
+  // Load image master template
+  const imageTemplate = await fs.readFile(path.join(__dirname, '..', 'prompts', 'image-master.md'), 'utf8').catch(() => '');
+  
+  // Build final prompt from template
+  let finalPrompt = imageTemplate;
+  finalPrompt = finalPrompt.replace(/{{USER_DESCRIPTION}}/g, imagePrompt);
+
+  // Save to project
+  p.imageGeneration = {
+    completed: false,
+    prompt: imagePrompt,
+    finalPrompt,
+    assets: [],
+    status: 'QUEUED'
+  };
+  await writeProject(p);
+
+  res.json({ 
+    ok: true, 
+    projectId: p.id,
+    prompt: finalPrompt,
+    message: 'Image generation queued. Extension will process via Flow.'
+  });
+});
+
+app.get('/api/projects/:id/images', async (req, res) => {
+  const p = await readProject(req.params.id);
+  res.json({
+    imageGeneration: p.imageGeneration || { completed: false, assets: [] },
+    masterImage: p.masterImage
+  });
+});
+
+app.post('/api/projects/:id/images/complete', async (req, res) => {
+  const p = await readProject(req.params.id);
+  const assetPath = req.body.assetPath;
+  const assetType = req.body.assetType || 'master';
+  
+  if (assetPath) {
+    p.imageGeneration.assets.push({ path: assetPath, type: assetType });
+    if (assetType === 'master') {
+      p.masterImage = assetPath;
+      p.imageGeneration.completed = true;
+    }
+    p.imageGeneration.status = 'COMPLETE';
+    await writeProject(p);
+  }
+  
+  res.json({ ok: true, assets: p.imageGeneration.assets });
+});
+app.listen(8765, '127.0.0.1', () => console.log('Future City Engine local agent: http://127.0.0.1:8765'));
