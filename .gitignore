@@ -2,7 +2,8 @@
 node_modules/
 
 # Local Test Data & Profiles
-.test-user-data/
+.*data*/
+.test-user-data*/
 scratch/
 browser_user_data/
 projects/
